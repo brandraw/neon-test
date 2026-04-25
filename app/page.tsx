@@ -1,64 +1,87 @@
-import Image from "next/image";
+import { checkConnection, getItems } from "@/app/actions";
+import CreateItemForm from "@/app/components/CreateItemForm";
+import ItemRow from "@/app/components/ItemRow";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const connection = await checkConnection();
+  const items = connection.ok ? await getItems() : [];
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <div className="flex flex-1 flex-col items-center bg-zinc-50 font-sans dark:bg-black">
+      <main className="flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-12 sm:px-10">
+        <header className="flex flex-col gap-2">
+          <h1 className="text-3xl font-semibold tracking-tight text-black dark:text-white">
+            Neon CRUD 테스트
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            DATABASE_URL 환경변수에 연결된 Neon Postgres에 항목을 만들고, 읽고,
+            수정하고, 삭제해 보세요.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+        </header>
+
+        <section
+          className={`rounded-lg border p-4 text-sm ${
+            connection.ok
+              ? "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"
+              : "border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-100"
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            <span
+              className={`inline-block h-2 w-2 rounded-full ${
+                connection.ok ? "bg-emerald-500" : "bg-red-500"
+              }`}
+              aria-hidden
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+            <strong className="font-semibold">
+              {connection.ok ? "연결 성공" : "연결 실패"}
+            </strong>
+          </div>
+          {connection.ok ? (
+            <p className="mt-1 break-all font-mono text-xs opacity-80">
+              {connection.version}
+            </p>
+          ) : (
+            <p className="mt-1 break-all font-mono text-xs opacity-80">
+              {connection.error}
+            </p>
+          )}
+        </section>
+
+        {connection.ok && (
+          <>
+            <section className="flex flex-col gap-3">
+              <h2 className="text-lg font-medium text-black dark:text-white">
+                새 항목 추가
+              </h2>
+              <CreateItemForm />
+            </section>
+
+            <section className="flex flex-col gap-3">
+              <div className="flex items-baseline justify-between">
+                <h2 className="text-lg font-medium text-black dark:text-white">
+                  항목 목록
+                </h2>
+                <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                  총 {items.length}개
+                </span>
+              </div>
+              {items.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-zinc-300 bg-white p-8 text-center text-sm text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
+                  아직 항목이 없습니다. 위 폼에서 첫 번째 항목을 추가해 보세요.
+                </div>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {items.map((item) => (
+                    <ItemRow key={item.id} item={item} />
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
+        )}
       </main>
     </div>
   );
